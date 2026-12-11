@@ -1,0 +1,107 @@
+services:
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: users
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d users"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - user-data:/var/lib/postgresql/data
+
+  user-service:
+    build: ./services/user
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${DB_PASSWORD}@user-db:5432/users
+    depends_on:
+      user-db:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
+
+  product-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: products
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d products"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - product-data:/var/lib/postgresql/data
+
+  product-service:
+    build: ./services/product
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${DB_PASSWORD}@product-db:5432/products
+    depends_on:
+      product-db:
+        condition: service_healthy
+    ports:
+      - "8002:8000"
+
+  notification-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d notifications"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - notification-data:/var/lib/postgresql/data
+
+  notification-service:
+    build: ./services/notification
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${DB_PASSWORD}@notification-db:5432/notifications
+    depends_on:
+      notification-db:
+        condition: service_healthy
+    ports:
+      - "8003:8000"
+
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d orders"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - order-data:/var/lib/postgresql/data
+
+  order-service:
+    build: ./services/order
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${DB_PASSWORD}@order-db:5432/orders
+      USER_SERVICE_URL: http://user-service:8000
+      PRODUCT_SERVICE_URL: http://product-service:8000
+      NOTIFICATION_SERVICE_URL: http://notification-service:8000
+    depends_on:
+      order-db:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    ports:
+      - "8004:8000"
+
+volumes:
+  user-data:
+  product-data:
+  notification-data:
+  order-data:
