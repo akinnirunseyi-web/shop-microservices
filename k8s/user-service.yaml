@@ -20,7 +20,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: user
-          image: shop/user:1.0
+          image: shop/user:1.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

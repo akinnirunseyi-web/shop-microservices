@@ -1,4 +1,5 @@
 import hashlib, os
+from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import String, create_engine
@@ -19,6 +20,7 @@ class UserRow(Base):
 
 Base.metadata.create_all(engine)
 app = FastAPI(title="User Service")
+Instrumentator().instrument(app).expose(app)
 
 def get_db():
     with SessionLocal() as session:
